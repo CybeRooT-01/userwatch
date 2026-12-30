@@ -8,7 +8,7 @@ import pwd
 import shutil
 import sys
 
-from . import config as cfg
+from . import banner, config as cfg
 from . import rules, sources
 
 
@@ -122,6 +122,7 @@ def main():
     sub.add_parser("uninstall", help="retirer toutes les règles UserWatch").add_argument(
         "--purge", action="store_true")
     sub.add_parser("doctor", help="diagnostic")
+    banner.print_banner()
     args = parser.parse_args(sys.argv[1:] or ["dash"])
     cfg.setup_logging()
     {"add": add, "dash": dash, "remove": remove, "uninstall": uninstall,

@@ -13,6 +13,7 @@ from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import DataTable, Input, Static
 
+from .banner import get_banner
 from .model import UNSET, Interpreter, Store
 from .parser import Assembler
 from .security import CRITICAL, NORMAL, SENSITIVE, clean, command_severity, mask
@@ -58,6 +59,39 @@ COLUMNS = {
         ("Action", 8, 0, lambda d: d["action"]), ("Ressource", 24, 0, lambda d: d["name"]),
         ("Attribution (heuristique)", 0, 0, lambda d: d["who"])],
 }
+
+
+class BannerScreen(ModalScreen):
+    CSS = """
+    BannerScreen { align: center middle; background: $surface 90%; }
+    #banner { width: auto; height: auto; padding: 1 3; }
+    """
+
+    def __init__(self, banner: str, duration: float = 1.5):
+        super().__init__()
+        self.banner = banner
+        self.duration = duration
+        self._closed = False
+
+    def compose(self):
+        text = Text(self.banner, style="bold cyan", no_wrap=True)
+        text.append("\n\nAppuyez sur une touche pour continuer…", style="dim")
+        yield Static(text, id="banner")
+
+    def on_mount(self):
+        self.set_timer(self.duration, self.close)
+
+    def close(self):
+        if not self._closed:
+            self._closed = True
+            self.dismiss()
+
+    def on_key(self, event):
+        event.stop()
+        self.close()
+
+    def on_click(self):
+        self.close()
 
 
 class Detail(ModalScreen):
@@ -114,7 +148,11 @@ class UserWatch(App):
         self.query_one(DataTable).focus()
         self.set_interval(max(0.5, float(self.config["refresh_seconds"])), self.tick)
         self.tick()
-        self.render_view()
+        banner = get_banner()
+        if banner:
+            self.push_screen(BannerScreen(banner), lambda _: self.render_view())
+        else:
+            self.render_view()
 
     def tick(self, force: bool = False):
         if not self.busy:
